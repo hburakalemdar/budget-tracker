@@ -25,18 +25,31 @@ MENU = ["Ana Sayfa", "İşlemler", "Bütçe Limitleri", "Tasarruf Hedefleri", "R
 GRAFIK_RENKLERI = ["#1f6b45", "#4f9d69", "#86c29c", "#f2c230", "#e08e2b", "#c0392b", "#6c7a89", "#9b59b6"]
 
 
+# Verilen aydan bir sonraki ayın anahtarını döndürür ("2026-12" -> "2027-01").
+def sonraki_ay(ay):
+    yil, a = int(ay[:4]), int(ay[5:7])
+    if a == 12:
+        return "{:04d}-01".format(yil + 1)
+    return "{:04d}-{:02d}".format(yil, a + 1)
+
+
 # "2026-11" anahtarını ekranda görünen "Kasım 2026" metnine çevirir.
 def ay_adi(ay):
     return "{} {}".format(AYLAR[int(ay[5:7]) - 1], ay[:4])
 
 
-# Bugünün ayından geriye 12 ayı ve kayıtlarda geçen ayları en yeni üstte listeler.
+# Bugünün ayından 12 ay öncesini, 12 ay sonrasını ve kayıtlarda geçen ayları en yeni üstte listeler.
+# Sonraki aylar, gelecek ayın limitini önceden girebilmek için listede (H-4).
 def ay_listesi(kullanici, bugun):
     aylar = set()
     ay = ay_anahtari(bugun)
     for _ in range(12):
         aylar.add(ay)
         ay = onceki_ay(ay)
+    ay = ay_anahtari(bugun)
+    for _ in range(12):
+        ay = sonraki_ay(ay)
+        aylar.add(ay)
     for i in kullanici.islemler:
         aylar.add(ay_anahtari(i.tarih))
     for l in kullanici.limitler:
@@ -69,6 +82,9 @@ class Arayuz:
         stil.configure("Yesil.TButton", background=YESIL, foreground="white")
         stil.map("Yesil.TButton", background=[("active", "#17553a")])
         stil.configure("Yesil.Horizontal.TProgressbar", background=YESIL)
+        # Hatalı alanın kırmızı çerçevesi (Tasarım Dokümanı, Bölüm 7; FOG-05).
+        for tur in ("TEntry", "TCombobox"):
+            stil.configure("Hata." + tur, bordercolor=KIRMIZI, lightcolor=KIRMIZI, darkcolor=KIRMIZI)
         self.durumMetni = tk.StringVar()
         self.kok = tk.Frame(self.pencere, bg="white")
         self.kok.pack(fill="both", expand=True)
@@ -123,7 +139,7 @@ class Arayuz:
     # Limit uyarısını gösterir: SARI %80'e ulaştı, KIRMIZI limit aşıldı ve aşım miktarı (FG-10).
     def uyariGoster(self, seviye, asim, kategori):
         if seviye == "SARI":
-            self.sonUyari = "{} harcaması limitin %80'ine ulaştı".format(kategori)
+            self.sonUyari = "{}: %80'e ulaştı".format(kategori)
         elif seviye == "KIRMIZI":
             self.sonUyari = "{} limiti aşıldı: {} TL aşıldı".format(kategori, tl_bicimle(asim))
         else:
@@ -148,6 +164,13 @@ class Arayuz:
             return os.path.join(self.csvKlasoru, dosyaAdi)
         return filedialog.asksaveasfilename(parent=self.pencere, initialfile=dosyaAdi, defaultextension=".csv",
                                             filetypes=[("CSV dosyası", "*.csv")])
+
+    # Giriş kutusunu hatalıysa kırmızı çerçeveli, değilse normal stile çevirir.
+    def alanIsaretle(self, alan, hatali):
+        if alan is None:
+            return
+        tur = "TCombobox" if isinstance(alan, ttk.Combobox) else "TEntry"
+        alan.configure(style=("Hata." + tur) if hatali else tur)
 
     # Kırmızı yazılı hata etiketi oluşturur ve bağlı metin değişkenini döndürür.
     def _hataEtiketi(self, ust, **paket):
@@ -216,19 +239,22 @@ class Arayuz:
         self.kayitAd = tk.StringVar()
         self.kayitEposta = tk.StringVar()
         self.kayitSifre = tk.StringVar()
-        self._alan(k, "Kullanıcı adı", self.kayitAd)
-        self._alan(k, "E-posta", self.kayitEposta)
-        self._alan(k, "Şifre (en az 8 karakter)", self.kayitSifre, gizli=True)
+        self.kayitAlanlari = {"ad": self._alan(k, "Kullanıcı adı", self.kayitAd),
+                              "eposta": self._alan(k, "E-posta", self.kayitEposta),
+                              "sifre": self._alan(k, "Şifre (en az 8 karakter)", self.kayitSifre, gizli=True)}
         self.kayitHata = self._hataEtiketi(k, pady=(6, 0))
         ttk.Button(k, text="Kayıt Ol", style="Yesil.TButton", command=self.kayitOl).pack(fill="x", pady=6)
 
     # Kayıt Ol düğmesi: bilgileri KullaniciYonetici'ye gönderir, başarılıysa giriş sekmesine geçer (UC1).
     def kayitOl(self):
         self.kayitHata.set("")
+        for alan in self.kayitAlanlari.values():
+            self.alanIsaretle(alan, False)
         try:
             self.kullaniciYonetici.kayitOl(self.kayitAd.get(), self.kayitEposta.get(), self.kayitSifre.get())
         except GirdiHatasi as h:
             self.hataGoster(h.mesaj, self.kayitHata)
+            self.alanIsaretle(self.kayitAlanlari.get(h.alan), True)
             return False
         self.girisEposta.set(self.kayitEposta.get().strip())
         self.kayitAd.set("")
@@ -294,7 +320,7 @@ class Arayuz:
         self.anaUyarilar = []
         for d in self.butceYonetici.limitDurumlari(ay):
             if d["seviye"] == "SARI":
-                metin = "{}: limitin %80'ine ulaştı ({} / {} TL)".format(d["kategori"], tl_bicimle(d["harcama"]),
+                metin = "{}: %80'e ulaştı ({} / {} TL)".format(d["kategori"], tl_bicimle(d["harcama"]),
                                                                         tl_bicimle(d["limit"]))
                 tk.Label(self.icerik, text=metin, bg=ACIK_SARI, fg="#7a5c00", anchor="w", padx=10,
                          pady=5).pack(fill="x", pady=2)
@@ -426,15 +452,16 @@ class Arayuz:
             if islem:
                 r.configure(state="disabled")
         self.formTutar = tk.StringVar(value=tl_bicimle(islem.tutar) if islem else "")
-        self._alan(self.form, "Tutar (TL)", self.formTutar, genislik=24)
+        self.formTutarAlani = self._alan(self.form, "Tutar (TL)", self.formTutar, genislik=24)
         self.formTutarHata = self._hataEtiketi(self.form)
         tk.Label(self.form, text="Kategori", bg="#f6f6f6", anchor="w").pack(fill="x", pady=(6, 0))
         self.formKategori = tk.StringVar(value=islem.kategori if islem else "")
-        ttk.Combobox(self.form, textvariable=self.formKategori, state="readonly",
-                     values=[k.ad for k in self.kullanici.kategoriler]).pack(fill="x")
+        self.formKategoriAlani = ttk.Combobox(self.form, textvariable=self.formKategori, state="readonly",
+                                              values=[k.ad for k in self.kullanici.kategoriler])
+        self.formKategoriAlani.pack(fill="x")
         self.formKategoriHata = self._hataEtiketi(self.form)
         self.formTarih = tk.StringVar(value=(islem.tarih if islem else self.bugun).strftime("%d.%m.%Y"))
-        self._alan(self.form, "Tarih (GG.AA.YYYY)", self.formTarih, genislik=24)
+        self.formTarihAlani = self._alan(self.form, "Tarih (GG.AA.YYYY)", self.formTarih, genislik=24)
         self.formTarihHata = self._hataEtiketi(self.form)
         self.formAciklama = tk.StringVar(value=islem.aciklama if islem else "")
         e = self._alan(self.form, "Açıklama (isteğe bağlı)", self.formAciklama, genislik=24)
@@ -459,6 +486,9 @@ class Arayuz:
         for h in (self.formTutarHata, self.formKategoriHata, self.formTarihHata):
             h.set("")
         etiketler = {"tutar": self.formTutarHata, "kategori": self.formKategoriHata, "tarih": self.formTarihHata}
+        alanlar = {"tutar": self.formTutarAlani, "kategori": self.formKategoriAlani, "tarih": self.formTarihAlani}
+        for alan in alanlar.values():
+            self.alanIsaretle(alan, False)
         self.sonUyari = ""
         try:
             if self.duzenlenen is None:
@@ -470,7 +500,10 @@ class Arayuz:
                 self.islemYonetici.islemDuzenle(islem, self.formTutar.get(), self.formKategori.get(),
                                                 self.formTarih.get())
         except GirdiHatasi as h:
-            self.hataGoster(h.mesaj, etiketler.get(h.alan, self.formTutarHata))
+            # Hatalı alanların hepsi birlikte gösterilir (H-2).
+            for alan, mesaj in h.hatalar.items():
+                self.hataGoster(mesaj, etiketler.get(alan, self.formTutarHata))
+                self.alanIsaretle(alanlar.get(alan), True)
             return False
         yeni = self.duzenlenen is None
         self.formuKapat()
@@ -533,13 +566,16 @@ class Arayuz:
         self.limitAlanlari = {}
         self.limitDurumYazilari = {}
         self.limitHatalari = {}
+        self.limitGirisleri = {}
         durumlar = {d["kategori"]: d for d in self.butceYonetici.limitDurumlari(ay)}
         for r, k in enumerate([k for k in self.kullanici.kategoriler if k.ad not in ("Burs", "Maaş")], start=1):
             d = durumlar.get(k.ad)
             degisken = tk.StringVar(value=tl_bicimle(d["limit"]) if d else "")
             self.limitAlanlari[k.ad] = degisken
             tk.Label(tablo, text=k.ad, bg="white").grid(row=r, column=0, sticky="w", padx=4, pady=3)
-            ttk.Entry(tablo, textvariable=degisken, width=12).grid(row=r, column=1, sticky="w", padx=4)
+            e = ttk.Entry(tablo, textvariable=degisken, width=12)
+            e.grid(row=r, column=1, sticky="w", padx=4)
+            self.limitGirisleri[k.ad] = e
             harcama = self.butceYonetici.kategoriHarcamasi(k.ad, ay)
             tk.Label(tablo, text="{} TL".format(tl_bicimle(harcama)), bg="white").grid(row=r, column=2, sticky="e",
                                                                                       padx=4)
@@ -569,7 +605,8 @@ class Arayuz:
         ek.pack(fill="x", pady=10)
         tk.Label(ek, text="Yeni kategori:", bg="white").pack(side="left")
         self.yeniKategori = tk.StringVar()
-        ttk.Entry(ek, textvariable=self.yeniKategori, width=18).pack(side="left", padx=6)
+        self.yeniKategoriAlani = ttk.Entry(ek, textvariable=self.yeniKategori, width=18)
+        self.yeniKategoriAlani.pack(side="left", padx=6)
         ttk.Button(ek, text="Kategori Ekle", command=self.kategoriEkle).pack(side="left")
         self.kategoriHata = tk.StringVar()
         tk.Label(ek, textvariable=self.kategoriHata, bg="white", fg=KIRMIZI).pack(side="left", padx=8)
@@ -580,10 +617,12 @@ class Arayuz:
         hatali = False
         for kategori, degisken in self.limitAlanlari.items():
             self.limitHatalari[kategori].set("")
+            self.alanIsaretle(self.limitGirisleri.get(kategori), False)
             try:
                 self.butceYonetici.limitBelirle(kategori, ay, degisken.get())
             except GirdiHatasi:
                 self.limitHatalari[kategori].set("Limit 0'dan büyük bir sayı olmalıdır")
+                self.alanIsaretle(self.limitGirisleri.get(kategori), True)
                 hatali = True
         if hatali:
             return False
@@ -594,10 +633,12 @@ class Arayuz:
     # Kategori Ekle düğmesi: kullanıcının kendi kategorisini ekler (UC7, FG-18).
     def kategoriEkle(self):
         self.kategoriHata.set("")
+        self.alanIsaretle(self.yeniKategoriAlani, False)
         try:
             kategori = self.butceYonetici.kategoriEkle(self.yeniKategori.get())
         except GirdiHatasi as h:
             self.hataGoster(h.mesaj, self.kategoriHata)
+            self.alanIsaretle(self.yeniKategoriAlani, True)
             return False
         self.ekranGoster("Bütçe Limitleri")
         self.bildirimGoster("\"{}\" kategorisi eklendi.".format(kategori.ad))
@@ -615,15 +656,18 @@ class Arayuz:
         yeni.pack(fill="x", pady=8)
         tk.Label(yeni, text="Yeni Hedef  Ad:", bg="#f6f6f6").pack(side="left")
         self.hedefAd = tk.StringVar()
-        ttk.Entry(yeni, textvariable=self.hedefAd, width=18).pack(side="left", padx=4)
+        self.hedefAdAlani = ttk.Entry(yeni, textvariable=self.hedefAd, width=18)
+        self.hedefAdAlani.pack(side="left", padx=4)
         tk.Label(yeni, text="Tutar (TL):", bg="#f6f6f6").pack(side="left")
         self.hedefTutar = tk.StringVar()
-        ttk.Entry(yeni, textvariable=self.hedefTutar, width=12).pack(side="left", padx=4)
+        self.hedefTutarAlani = ttk.Entry(yeni, textvariable=self.hedefTutar, width=12)
+        self.hedefTutarAlani.pack(side="left", padx=4)
         ttk.Button(yeni, text="Hedef Oluştur", style="Yesil.TButton", command=self.hedefOlustur).pack(side="left")
         self.hedefHata = tk.StringVar()
         tk.Label(self.icerik, textvariable=self.hedefHata, bg="white", fg=KIRMIZI, anchor="w").pack(fill="x")
         self.paraAlanlari = {}
         self.paraHatalari = {}
+        self.paraGirisleri = {}
         self.hedefYuzdeleri = {}
         hedefler = self.hedefYonetici.hedefleriListele()
         if not hedefler:
@@ -652,7 +696,9 @@ class Arayuz:
                 alt.pack(fill="x")
                 degisken = tk.StringVar()
                 self.paraAlanlari[h.kimlik] = degisken
-                ttk.Entry(alt, textvariable=degisken, width=12).pack(side="left")
+                e = ttk.Entry(alt, textvariable=degisken, width=12)
+                e.pack(side="left")
+                self.paraGirisleri[h.kimlik] = e
                 ttk.Button(alt, text="Para Ayır", style="Yesil.TButton",
                            command=lambda x=h: self.paraAyir(x)).pack(side="left", padx=6)
                 hata = tk.StringVar()
@@ -662,10 +708,14 @@ class Arayuz:
     # Hedef Oluştur düğmesi (UC10, FG-13).
     def hedefOlustur(self):
         self.hedefHata.set("")
+        alanlar = {"ad": self.hedefAdAlani, "hedefTutar": self.hedefTutarAlani}
+        for alan in alanlar.values():
+            self.alanIsaretle(alan, False)
         try:
             self.hedefYonetici.hedefOlustur(self.hedefAd.get(), self.hedefTutar.get())
         except GirdiHatasi as h:
             self.hataGoster(h.mesaj, self.hedefHata)
+            self.alanIsaretle(alanlar.get(h.alan), True)
             return False
         self.ekranGoster("Tasarruf Hedefleri")
         self.bildirimGoster("Hedef oluşturuldu.")
@@ -674,10 +724,12 @@ class Arayuz:
     # Para Ayır düğmesi: tutarı hedefe ekler, hedef tamamlandıysa Hedef Avcısı rozetine bakar (UC11, UC15).
     def paraAyir(self, hedef):
         self.paraHatalari[hedef.kimlik].set("")
+        self.alanIsaretle(self.paraGirisleri.get(hedef.kimlik), False)
         try:
             self.hedefYonetici.hedefeParaAyir(hedef, self.paraAlanlari[hedef.kimlik].get())
         except GirdiHatasi as h:
             self.hataGoster(h.mesaj, self.paraHatalari[hedef.kimlik])
+            self.alanIsaretle(self.paraGirisleri.get(hedef.kimlik), True)
             return False
         rozet = self.rozetYonetici.hedefRozetiKontrol(hedef, self.bugun)
         self.ekranGoster("Tasarruf Hedefleri")

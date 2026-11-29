@@ -18,10 +18,12 @@ TUTAR_DESENI = re.compile(r"^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$|^\d+(\.\d+)?$")
 
 class GirdiHatasi(Exception):
     # Hatalı girişi ve hangi alanda olduğunu taşır; arayüz mesajı ilgili alanın altında gösterir (FOG-05).
-    def __init__(self, mesaj, alan=None):
+    # hatalar: birden fazla alan hatalıysa {alan: mesaj}; arayüz hepsini birlikte gösterir.
+    def __init__(self, mesaj, alan=None, hatalar=None):
         super().__init__(mesaj)
         self.mesaj = mesaj
         self.alan = alan
+        self.hatalar = hatalar or {alan: mesaj}
 
 
 # Kullanıcının yazdığı tutarı Decimal'e çevirir: "12,5" -> 12.50, "1.000,00" -> 1000.00. Geçersizse GirdiHatasi verir.
@@ -111,9 +113,7 @@ class IslemYonetici:
     def islemEkle(self, tur, tutar, kategori, tarih, aciklama=""):
         if tur not in (GELIR, GIDER):
             raise GirdiHatasi("İşlem türü Gelir ya da Gider olmalıdır", "tur")
-        tutar = self.tutarDogrula(tutar)
-        kategori = self._kategoriDogrula(kategori)
-        tarih = tarih_coz(tarih)
+        tutar, kategori, tarih = self.girdileriDogrula(tutar, kategori, tarih)
         islem = Islem(self.kullanici.yeniKimlik(), tur, tutar, kategori, tarih, (aciklama or "").strip())
         self.kullanici.islemler.append(islem)
         self.depo.kaydet()
@@ -121,9 +121,7 @@ class IslemYonetici:
 
     # Seçilen işlemin tutarını, kategorisini ve tarihini değiştirir.
     def islemDuzenle(self, islem, tutar, kategori, tarih):
-        tutar = self.tutarDogrula(tutar)
-        kategori = self._kategoriDogrula(kategori)
-        tarih = tarih_coz(tarih)
+        tutar, kategori, tarih = self.girdileriDogrula(tutar, kategori, tarih)
         islem.guncelle(tutar, kategori, tarih)
         self.depo.kaydet()
 
@@ -146,6 +144,22 @@ class IslemYonetici:
             if i.kimlik == kimlik:
                 return i
         return None
+
+    # Tutar, kategori ve tarihi birlikte kontrol eder; hatalı alanların hepsini tek GirdiHatasi'nda toplar.
+    def girdileriDogrula(self, tutar, kategori, tarih):
+        hatalar = {}
+        sonuc = {}
+        for alan, kontrol, deger in (("tutar", self.tutarDogrula, tutar),
+                                     ("kategori", self._kategoriDogrula, kategori),
+                                     ("tarih", tarih_coz, tarih)):
+            try:
+                sonuc[alan] = kontrol(deger)
+            except GirdiHatasi as h:
+                hatalar[alan] = h.mesaj
+        if hatalar:
+            ilk = next(iter(hatalar))
+            raise GirdiHatasi(hatalar[ilk], ilk, hatalar)
+        return sonuc["tutar"], sonuc["kategori"], sonuc["tarih"]
 
     # Tutarı kontrol edip iki basamağa yuvarlanmış Decimal döndürür.
     def tutarDogrula(self, tutar):
