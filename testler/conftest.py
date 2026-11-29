@@ -115,6 +115,17 @@ def ekran_al(request):
         x, y, w, h = p.winfo_rootx(), p.winfo_rooty(), p.winfo_width(), p.winfo_height()
         yol = os.path.join(klasor, "{}_{}.png".format(td_no(request.node.name), ad))
         subprocess.run(["screencapture", "-x", "-R{},{},{},{}".format(x, y, w, h), yol])
+        # Görünen giriş kutularının pencere içindeki yerleri: ekran_kontrol.py bunların çizilip çizilmediğine bakar.
+        kutular = []
+        for b in _tum_bilesenler(p):
+            try:
+                if isinstance(b, ttk.Entry) and b.winfo_viewable():
+                    kutular.append({"sinif": b.winfo_class(), "x": b.winfo_rootx() - x, "y": b.winfo_rooty() - y,
+                                    "w": b.winfo_width(), "h": b.winfo_height()})
+            except tk.TclError:
+                continue
+        with open(yol[:-4] + ".json", "w", encoding="utf-8") as f:
+            json.dump({"pencere": [w, h], "kutular": kutular}, f)
         return yol
     return al
 

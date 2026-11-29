@@ -39,7 +39,7 @@ def ay_adi(ay):
 
 
 # Bugünün ayından 12 ay öncesini, 12 ay sonrasını ve kayıtlarda geçen ayları en yeni üstte listeler.
-# Sonraki aylar, gelecek ayın limitini önceden girebilmek için listede (H-4).
+# Sonraki aylar, gelecek ayın limitini önceden girebilmek için listede (K-4).
 def ay_listesi(kullanici, bugun):
     aylar = set()
     ay = ay_anahtari(bugun)
@@ -101,6 +101,7 @@ class Arayuz:
         self.aktifEkran = ad
         if ad == "Giriş":
             self._girisEkrani()
+            self.pencere.after(30, self._girisleriYenidenCiz)
             return
         menu = tk.Frame(self.kok, bg=YESIL, width=190)
         menu.pack(side="left", fill="y")
@@ -128,6 +129,20 @@ class Arayuz:
         {"Ana Sayfa": self._anaSayfa, "İşlemler": self._islemlerEkrani,
          "Bütçe Limitleri": self._limitlerEkrani, "Tasarruf Hedefleri": self._hedeflerEkrani,
          "Raporlar": self._raporlarEkrani, "Rozetler": self._rozetlerEkrani}[ad]()
+        self.pencere.after(30, self._girisleriYenidenCiz)
+
+    # macOS'ta yeni kurulan ekrandaki giriş kutuları ilk çizimde boş kalabiliyor; stillerini yeniden vererek
+    # Tk'nin onları çizmesini sağlar (K-7).
+    def _girisleriYenidenCiz(self):
+        yigin = [self.kok]
+        while yigin:
+            w = yigin.pop()
+            try:
+                yigin.extend(w.winfo_children())
+                if isinstance(w, ttk.Entry):
+                    w.configure(style=w.cget("style") or w.winfo_class())
+            except tk.TclError:
+                continue
 
     # Hata mesajını ilgili alanın altındaki etikete kırmızı yazar (FOG-05).
     def hataGoster(self, mesaj, etiket=None):
@@ -175,7 +190,7 @@ class Arayuz:
     # Kırmızı yazılı hata etiketi oluşturur ve bağlı metin değişkenini döndürür.
     def _hataEtiketi(self, ust, **paket):
         degisken = tk.StringVar()
-        # Uzun mesaj dar formda kesilmesin diye etiketin gerçek genişliğinde alt satıra kaydırılır (H-5).
+        # Uzun mesaj dar formda kesilmesin diye etiketin gerçek genişliğinde alt satıra kaydırılır (K-5).
         etiket = tk.Label(ust, textvariable=degisken, fg=KIRMIZI, bg=ust["bg"], anchor="w", justify="left",
                           font=("Helvetica", 11))
         etiket.pack(fill="x", **paket)
@@ -269,6 +284,7 @@ class Arayuz:
     # Giriş Yap düğmesi: doğruysa ana sayfayı açar; yeni ayın ilk girişinde ay sonu rozetine bakar (UC2, FG-15).
     def girisYap(self):
         self.girisHata.set("")
+        self.girisBilgi.set("")
         try:
             self.kullanici = self.kullaniciYonetici.girisYap(self.girisEposta.get(), self.girisSifre.get(),
                                                              self.bugun)
@@ -502,7 +518,7 @@ class Arayuz:
                 self.islemYonetici.islemDuzenle(islem, self.formTutar.get(), self.formKategori.get(),
                                                 self.formTarih.get())
         except GirdiHatasi as h:
-            # Hatalı alanların hepsi birlikte gösterilir (H-2).
+            # Hatalı alanların hepsi birlikte gösterilir (K-2).
             for alan, mesaj in h.hatalar.items():
                 self.hataGoster(mesaj, etiketler.get(alan, self.formTutarHata))
                 self.alanIsaretle(alanlar.get(alan), True)
