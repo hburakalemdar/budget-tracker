@@ -259,12 +259,11 @@ class Arayuz:
             self.hataGoster(h.mesaj, self.kayitHata)
             self.alanIsaretle(self.kayitAlanlari.get(h.alan), True)
             return False
-        self.girisEposta.set(self.kayitEposta.get().strip())
-        self.kayitAd.set("")
-        self.kayitEposta.set("")
-        self.kayitSifre.set("")
+        eposta = self.kayitEposta.get().strip()
+        # Giriş ekranı yeniden kurulur: macOS'ta sekme değiştirince Giriş Yap sekmesinin içi boyanmıyordu (K-6).
+        self.ekranGoster("Giriş")
+        self.girisEposta.set(eposta)
         self.girisBilgi.set("Kayıt tamamlandı, giriş yapabilirsiniz.")
-        self.sekmeler.select(0)
         return True
 
     # Giriş Yap düğmesi: doğruysa ana sayfayı açar; yeni ayın ilk girişinde ay sonu rozetine bakar (UC2, FG-15).
