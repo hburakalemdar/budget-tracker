@@ -121,8 +121,9 @@ def ekran_al(request):
 
 # ---------- arayüz yardımcıları ----------
 
-# Kayıt Ol sekmesini doldurup gönderir; Arayuz.kayitOl() sonucunu döndürür.
+# Kayıt Ol sekmesine geçer, formu doldurup gönderir; Arayuz.kayitOl() sonucunu döndürür.
 def arayuz_kayit(a, ad, eposta, sifre):
+    a.sekmeler.select(1)
     a.kayitAd.set(ad)
     a.kayitEposta.set(eposta)
     a.kayitSifre.set(sifre)
