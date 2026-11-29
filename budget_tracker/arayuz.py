@@ -175,9 +175,11 @@ class Arayuz:
     # Kırmızı yazılı hata etiketi oluşturur ve bağlı metin değişkenini döndürür.
     def _hataEtiketi(self, ust, **paket):
         degisken = tk.StringVar()
-        # Uzun mesaj dar formda kesilmesin diye alt satıra kaydırılır (H-5).
-        tk.Label(ust, textvariable=degisken, fg=KIRMIZI, bg=ust["bg"], anchor="w", justify="left",
-                 wraplength=250, font=("Helvetica", 11)).pack(fill="x", **paket)
+        # Uzun mesaj dar formda kesilmesin diye etiketin gerçek genişliğinde alt satıra kaydırılır (H-5).
+        etiket = tk.Label(ust, textvariable=degisken, fg=KIRMIZI, bg=ust["bg"], anchor="w", justify="left",
+                          font=("Helvetica", 11))
+        etiket.pack(fill="x", **paket)
+        etiket.bind("<Configure>", lambda e: etiket.configure(wraplength=max(e.width - 6, 50)))
         return degisken
 
     # Etiketli bir giriş alanı oluşturur.
