@@ -1,0 +1,32 @@
+# Budget Tracker (Kişisel Bütçe ve Harcama Takip Uygulaması)
+
+BMB 401 Yazılım Mühendisliği dönem projesi, Grup 2.
+
+## Gerekenler
+- Python 3.9 veya üstü (Tkinter ile birlikte gelir). Başka paket gerekmez.
+- Testleri çalıştırmak için: `pip install pytest`
+
+## Çalıştırma
+```
+cd kod
+python3 main.py
+```
+Veriler `kod/veri.json` dosyasında tutulur. Başka bir dosya için `--veri dosya.json` verilebilir.
+Rozetleri ve ay sonunu göstermek için uygulamanın "bugün" saydığı gün değiştirilebilir:
+```
+python3 main.py --bugun 01.12.2026
+```
+
+## Klasörler
+- `budget_tracker/model.py`: Kullanici, Islem, Kategori, ButceLimiti, TasarrufHedefi, Rozet
+- `budget_tracker/yoneticiler.py`: KullaniciYonetici, IslemYonetici, ButceYonetici, HedefYonetici, RozetYonetici
+- `budget_tracker/veri_deposu.py`: VeriDeposu (JSON dosyası)
+- `budget_tracker/csv_aktarici.py`: CsvAktarici
+- `budget_tracker/arayuz.py`: Arayuz (Tkinter ekranları)
+- `testler/`: pytest testleri (test durumu numaralarıyla, TD-01 ...)
+
+## Testler
+```
+cd kod
+python3 -m pytest -v testler
+```
