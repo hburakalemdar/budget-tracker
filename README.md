@@ -28,7 +28,8 @@ python3 main.py --bugun 01.12.2026
 ## Gereksinimler
 Uygulama, gereksinim analizindeki 19 işlevsel gereksinimi (FG-01 … FG-19) karşılar. Bunlar kayıt ve giriş,
 gelir/gider işlemleri, kategori limitleri (%80'de sarı, aşımda kırmızı uyarı), tasarruf hedefleri, aylık rapor, CSV
-dışa aktarma ve rozetlerdir. Testlerin her biri bağlı olduğu gereksinimi adında taşır (ör. TD-47: FG-10, limitin tam %80'i).
+dışa aktarma ve rozetlerdir. Test adları test durumu numarasını taşır (ör. `test_TD47_limitin_tam_yuzde80i`); her test durumunun
+hangi gereksinime bağlı olduğu Test Dokümanı'nda yazılıdır.
 
 ## Testler
 ```
