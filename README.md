@@ -2,6 +2,11 @@
 
 BMB 401 Yazılım Mühendisliği dönem projesi, Grup 2.
 
+## Grup
+- Burak Halit Alemdar (20237170225): Geliştirici / Tasarımcı
+- Ege Emir Çiloğlu (20237170235): Analist / Dokümantasyon Sorumlusu
+- Şulenur Koca (20237170233): Test ve Sunum Sorumlusu
+
 ## Gerekenler
 - Python 3.9 veya üstü (Tkinter ile birlikte gelir). Başka paket gerekmez.
 - Testleri çalıştırmak için: `pip install pytest`
