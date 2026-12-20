@@ -30,6 +30,8 @@ Uygulama, gereksinim analizindeki 19 işlevsel gereksinimi (FG-01 … FG-19) kar
 gelir/gider işlemleri, kategori limitleri (%80'de sarı, aşımda kırmızı uyarı), tasarruf hedefleri, aylık rapor, CSV
 dışa aktarma ve rozetlerdir. Test adları test durumu numarasını taşır (ör. `test_TD47_limitin_tam_yuzde80i`); her test durumunun
 hangi gereksinime bağlı olduğu Test Dokümanı'nda yazılıdır.
+Ayrıca 13 işlevsel olmayan gereksinim (FOG-01 … FOG-13) vardır; örneğin 10.000 işlem kayıtlıyken ekleme,
+listeleme ve aylık özet 1 saniyeden kısa sürmelidir (FOG-06).
 
 ## Testler
 ```
