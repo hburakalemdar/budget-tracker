@@ -25,6 +25,11 @@ python3 main.py --bugun 01.12.2026
 - `budget_tracker/arayuz.py`: Arayuz (Tkinter ekranları)
 - `testler/`: pytest testleri (test durumu numaralarıyla, TD-01 ...)
 
+## Gereksinimler
+Uygulama, gereksinim analizindeki 19 işlevsel gereksinimi (FG-01 … FG-19) karşılar. Bunlar kayıt ve giriş,
+gelir/gider işlemleri, kategori limitleri (%80'de sarı, aşımda kırmızı uyarı), tasarruf hedefleri, aylık rapor, CSV
+dışa aktarma ve rozetlerdir. Testlerin her biri bağlı olduğu gereksinimi adında taşır (ör. TD-47: FG-10, limitin tam %80'i).
+
 ## Testler
 ```
 cd budget-tracker
