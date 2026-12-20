@@ -8,7 +8,7 @@ BMB 401 Yazılım Mühendisliği dönem projesi, Grup 2.
 
 ## Çalıştırma
 ```
-cd kod
+cd budget-tracker
 python3 main.py
 ```
 Veriler `kod/veri.json` dosyasında tutulur. Başka bir dosya için `--veri dosya.json` verilebilir.
@@ -27,6 +27,9 @@ python3 main.py --bugun 01.12.2026
 
 ## Testler
 ```
-cd kod
+cd budget-tracker
 python3 -m pytest -v testler
 ```
+
+Son test turunda (Sürüm 1.5) 77 testin hepsi geçti: 39 birim testi, 38 sistem testi. Sistem testleri gerçek pencereyi
+açtığı için macOS'ta koşuldu; Windows ve Linux'ta denenmedi.
